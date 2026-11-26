@@ -5,6 +5,9 @@ window.virtualHeight = 720
 window.width = 0
 window.height = 0
 window.scale = 1
+window.scaleX = 1
+window.scaleY = 1
+window.scalingMode = "letterbox"
 window.offsetX = 0
 window.offsetY = 0
 window.backgroundColor = { 0, 0, 0, 1 }
@@ -26,6 +29,15 @@ function window.setBackgroundColor(r, g, b, a)
     window.backgroundColor = { r, g, b, a or 1 }
 end
 
+function window.setScalingMode(mode)
+    if mode ~= "letterbox" and mode ~= "stretch" then
+        error("Scaling mode must be 'letterbox' or 'stretch'")
+    end
+
+    window.scalingMode = mode
+    window.update()
+end
+
 function window.update(actualWidth, actualHeight)
     actualWidth = actualWidth or love.graphics.getWidth()
     actualHeight = actualHeight or love.graphics.getHeight()
@@ -38,13 +50,23 @@ function window.update(actualWidth, actualHeight)
     window.width = actualWidth
     window.height = actualHeight
 
-    window.scale = math.min(
-        actualWidth / window.virtualWidth,
-        actualHeight / window.virtualHeight
-    )
+    if window.scalingMode == "stretch" then
+        window.scaleX = actualWidth / window.virtualWidth
+        window.scaleY = actualHeight / window.virtualHeight
+        window.offsetX = 0
+        window.offsetY = 0
+    else
+        window.scale = math.min(
+            actualWidth / window.virtualWidth,
+            actualHeight / window.virtualHeight
+        )
+        window.scaleX = window.scale
+        window.scaleY = window.scale
+        window.offsetX = (actualWidth - window.virtualWidth * window.scaleX) / 2
+        window.offsetY = (actualHeight - window.virtualHeight * window.scaleY) / 2
+    end
 
-    window.offsetX = (actualWidth - window.virtualWidth * window.scale) / 2
-    window.offsetY = (actualHeight - window.virtualHeight * window.scale) / 2
+    window.scale = window.scaleX
 end
 
 function window.beginDraw()
@@ -74,13 +96,13 @@ function window.beginDraw()
 
     love.graphics.push()
     love.graphics.translate(window.offsetX, window.offsetY)
-    love.graphics.scale(window.scale)
+    love.graphics.scale(window.scaleX, window.scaleY)
 
     love.graphics.setScissor(
         window.offsetX,
         window.offsetY,
-        window.virtualWidth * window.scale,
-        window.virtualHeight * window.scale
+        window.virtualWidth * window.scaleX,
+        window.virtualHeight * window.scaleY
     )
 end
 
@@ -106,13 +128,13 @@ function window.endDraw()
 end
 
 function window.toGame(x, y)
-    if window.scale <= 0 then
+    if window.scaleX <= 0 or window.scaleY <= 0 then
         return nil, nil
     end
 
     return
-        (x - window.offsetX) / window.scale,
-        (y - window.offsetY) / window.scale
+        (x - window.offsetX) / window.scaleX,
+        (y - window.offsetY) / window.scaleY
 end
 
 function window.isInsideGame(x, y)
@@ -130,16 +152,6 @@ end
 
 function window.mousePosition()
     local x, y = love.mouse.getPosition()
-    return window.toGame(x, y)
-end
-
-function window.touchPosition(id)
-    local x, y = love.touch.getPosition(id)
-
-    if not x or not y then
-        return nil, nil
-    end
-
     return window.toGame(x, y)
 end
 
@@ -164,7 +176,10 @@ function window.getInfo()
         virtualHeight = window.virtualHeight,
         actualWidth = window.width,
         actualHeight = window.height,
+        scalingMode = window.scalingMode,
         scale = window.scale,
+        scaleX = window.scaleX,
+        scaleY = window.scaleY,
         offsetX = window.offsetX,
         offsetY = window.offsetY
     }
