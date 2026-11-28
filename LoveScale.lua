@@ -14,7 +14,7 @@ window.backgroundColor = { 0, 0, 0, 1 }
 window.drawDepth = 0
 window.previousScissor = nil
 
-function window.setVirtualResolution(width, height)
+function window:setVirtualResolution(width, height)
     if type(width) ~= "number" or type(height) ~= "number"
         or width <= 0 or height <= 0 then
         error("Virtual resolution must use positive width and height values")
@@ -22,23 +22,23 @@ function window.setVirtualResolution(width, height)
 
     window.virtualWidth = width
     window.virtualHeight = height
-    window.update()
+    window:update()
 end
 
-function window.setBackgroundColor(r, g, b, a)
+function window:setBackgroundColor(r, g, b, a)
     window.backgroundColor = { r, g, b, a or 1 }
 end
 
-function window.setScalingMode(mode)
+function window:setScalingMode(mode)
     if mode ~= "letterbox" and mode ~= "stretch" then
         error("Scaling mode must be 'letterbox' or 'stretch'")
     end
 
     window.scalingMode = mode
-    window.update()
+    window:update()
 end
 
-function window.update(actualWidth, actualHeight)
+function window:update(actualWidth, actualHeight)
     actualWidth = actualWidth or love.graphics.getWidth()
     actualHeight = actualHeight or love.graphics.getHeight()
 
@@ -69,9 +69,9 @@ function window.update(actualWidth, actualHeight)
     window.scale = window.scaleX
 end
 
-function window.beginDraw()
+function window:beginDraw()
     if window.drawDepth > 0 then
-        error("window.beginDraw() was called without window.endDraw()")
+        error("window:beginDraw() was called without window:endDraw()")
     end
 
     love.graphics.clear(
@@ -106,9 +106,9 @@ function window.beginDraw()
     )
 end
 
-function window.endDraw()
+function window:endDraw()
     if window.drawDepth == 0 then
-        error("window.endDraw() was called without window.beginDraw()")
+        error("window:endDraw() was called without window:beginDraw()")
     end
 
     if window.previousScissor then
@@ -127,7 +127,7 @@ function window.endDraw()
     window.previousScissor = nil
 end
 
-function window.toGame(x, y)
+function window:toGame(x, y)
     if window.scaleX <= 0 or window.scaleY <= 0 then
         return nil, nil
     end
@@ -137,8 +137,8 @@ function window.toGame(x, y)
         (y - window.offsetY) / window.scaleY
 end
 
-function window.isInsideGame(x, y)
-    local gameX, gameY = window.toGame(x, y)
+function window:isInsideGame(x, y)
+    local gameX, gameY = window:toGame(x, y)
 
     if not gameX or not gameY then
         return false
@@ -150,18 +150,18 @@ function window.isInsideGame(x, y)
         and gameY <= window.virtualHeight
 end
 
-function window.mousePosition()
+function window:mousePosition()
     local x, y = love.mouse.getPosition()
-    return window.toGame(x, y)
+    return window:toGame(x, y)
 end
 
-function window.clamp(x, y)
+function window:clamp(x, y)
     x = math.max(0, math.min(window.virtualWidth, x))
     y = math.max(0, math.min(window.virtualHeight, y))
     return x, y
 end
 
-function window.clampPointToBounds(x, y, width, height)
+function window:clampPointToBounds(x, y, width, height)
     width = width or 0
     height = height or 0
 
@@ -170,7 +170,7 @@ function window.clampPointToBounds(x, y, width, height)
     return x, y
 end
 
-function window.getInfo()
+function window:getInfo()
     return {
         virtualWidth = window.virtualWidth,
         virtualHeight = window.virtualHeight,
@@ -185,6 +185,6 @@ function window.getInfo()
     }
 end
 
-window.update()
+window:update()
 
 return window
